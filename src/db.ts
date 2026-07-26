@@ -5,15 +5,13 @@ import {
 } from "@capacitor-community/sqlite";
 import { Capacitor } from "@capacitor/core";
 
-// Single shared SQLite connection for the app. Ported from the Rust backend in
-// src-tauri/src/db.rs — the schema is byte-for-byte the same so an existing
-// meals.db would be readable, and query behaviour matches the old commands.
+// Single shared SQLite connection for the app. This module owns the schema and
+// migrations; `api.ts` holds every query that runs against it.
 
 const DB_NAME = "mealplanner";
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 let db: SQLiteDBConnection | null = null;
 
-/** Same schema as create_schema() in src-tauri/src/db.rs. */
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS meals (

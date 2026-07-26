@@ -8,10 +8,9 @@ import type {
   WeekPlanEntry,
 } from "./types";
 
-// Local-SQLite data layer (Capacitor). These keep the exact same signatures the
-// Tauri command wrappers had, so the react-query hooks and components are
-// unchanged — only the bodies moved from `invoke(...)` to SQL. The queries are
-// direct ports of src-tauri/src/db.rs.
+// Local-SQLite data layer (Capacitor). Every SQL statement in the app lives
+// here as a plain async function; the react-query hooks in `hooks/api.ts` call
+// these, and the connection they run on is opened in `db.ts`.
 
 const rows = <T>(values: unknown[] | undefined): T[] => (values as T[]) ?? [];
 

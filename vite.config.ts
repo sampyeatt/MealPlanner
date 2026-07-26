@@ -52,15 +52,12 @@ function recipeProxy(): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), recipeProxy()],
-  // Prevent Vite from clearing Rust's terminal output when run under Tauri.
-  clearScreen: false,
   server: {
-    // Tauri expects a fixed port; fail if it is taken instead of picking another.
     port: 1420,
     strictPort: false,
     watch: {
-      // Rust sources are watched by Tauri, not Vite.
-      ignored: ["**/src-tauri/**", "**/android/**"],
+      // Native Android sources aren't part of the frontend; don't watch them.
+      ignored: ["**/android/**"],
     },
   },
 });

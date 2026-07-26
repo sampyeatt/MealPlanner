@@ -89,11 +89,6 @@ directory has an `index.ts` barrel; import from the barrel, not the file.
 - **The schema is append-only in practice.** `CREATE TABLE IF NOT EXISTS` never
   alters an existing table, so a new column needs a guarded step in `migrate()`
   in `db.ts` as well as the `SCHEMA` string. Installed apps carry real data.
-- **`src-tauri/` is legacy.** The app was a Tauri desktop app before the
-  Capacitor port; the Rust backend is kept as the reference the SQL in `api.ts`
-  was ported from (`src-tauri/src/db.rs`). It is not part of the build or CI —
-  don't add features there. `README.md` still describes the Tauri setup.
-
 ## CI
 
 `.github/workflows/android-apk.yml` builds a debug APK on push to `main` (when
