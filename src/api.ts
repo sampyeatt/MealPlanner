@@ -3,7 +3,6 @@ import type {
   Ingredient,
   Meal,
   MealWithIngredients,
-  ShoppingIngredient,
   ShoppingListEntry,
   WeekPlanEntry,
 } from "./types";
@@ -16,24 +15,54 @@ const rows = <T>(values: unknown[] | undefined): T[] => (values as T[]) ?? [];
 
 // --- Meals ---------------------------------------------------------------
 
-const getIngredientsForMeal = async (mealId: number): Promise<Ingredient[]> => {
-  const res = await getDb().query(
-    "SELECT id, meal_id, name, quantity, unit FROM ingredients WHERE meal_id = ? ORDER BY name",
-    [mealId],
-  );
-  return rows<Ingredient>(res.values);
+// One flat row per (meal, ingredient); meals with no ingredients still return a
+// single row with the ingredient columns NULL (LEFT JOIN). Ordered so rows for
+// the same meal are contiguous and ready to group in insertion order.
+type MealIngredientRow = {
+  id: number;
+  name: string;
+  description: string;
+  recipe_url: string;
+  ing_id: number | null;
+  ing_name: string | null;
+  ing_quantity: number | null;
+  ing_unit: string | null;
 };
 
 export const getMeals = async (): Promise<MealWithIngredients[]> => {
   const res = await getDb().query(
-    "SELECT id, name, description, recipe_url FROM meals ORDER BY name",
+    `SELECT m.id, m.name, m.description, m.recipe_url,
+            i.id AS ing_id, i.name AS ing_name,
+            i.quantity AS ing_quantity, i.unit AS ing_unit
+     FROM meals m
+     LEFT JOIN ingredients i ON i.meal_id = m.id
+     ORDER BY m.name, i.name`,
   );
-  const meals = rows<Meal>(res.values);
-  const out: MealWithIngredients[] = [];
-  for (const meal of meals) {
-    out.push({ ...meal, ingredients: await getIngredientsForMeal(meal.id) });
+
+  const byId = new Map<number, MealWithIngredients>();
+  for (const r of rows<MealIngredientRow>(res.values)) {
+    let meal = byId.get(r.id);
+    if (!meal) {
+      meal = {
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        recipe_url: r.recipe_url,
+        ingredients: [],
+      };
+      byId.set(r.id, meal);
+    }
+    if (r.ing_id != null) {
+      meal.ingredients.push({
+        id: r.ing_id,
+        meal_id: r.id,
+        name: r.ing_name ?? "",
+        quantity: r.ing_quantity ?? 0,
+        unit: r.ing_unit ?? "",
+      });
+    }
   }
-  return out;
+  return [...byId.values()];
 };
 
 export const createMeal = async (
@@ -116,36 +145,50 @@ export const removeFromWeekPlan = async (id: number): Promise<void> => {
 
 // --- Shopping list -------------------------------------------------------
 
-export const getShoppingList = async (): Promise<ShoppingListEntry[]> => {
-  const db = getDb();
-  const listRes = await db.query(
-    `SELECT sl.meal_id, m.name AS meal_name
-     FROM shopping_list sl JOIN meals m ON sl.meal_id = m.id
-     ORDER BY m.name`,
-  );
-  const entries = rows<{ meal_id: number; meal_name: string }>(listRes.values);
+// One flat row per (meal, ingredient) across the whole shopping list, with each
+// ingredient's checked state resolved by the LEFT JOIN. Meals with no
+// ingredients still yield one row (ingredient columns NULL).
+type ShoppingRow = {
+  meal_id: number;
+  meal_name: string;
+  ingredient_id: number | null;
+  ing_name: string | null;
+  ing_quantity: number | null;
+  ing_unit: string | null;
+  checked: number;
+};
 
-  const out: ShoppingListEntry[] = [];
-  for (const { meal_id, meal_name } of entries) {
-    const ingredients = await getIngredientsForMeal(meal_id);
-    const shopping: ShoppingIngredient[] = [];
-    for (const ing of ingredients) {
-      const checkRes = await db.query(
-        "SELECT COUNT(*) AS c FROM shopping_checks WHERE ingredient_id = ?",
-        [ing.id],
-      );
-      const c = rows<{ c: number }>(checkRes.values)[0]?.c ?? 0;
-      shopping.push({
-        ingredient_id: ing.id,
-        name: ing.name,
-        quantity: ing.quantity,
-        unit: ing.unit,
-        checked: c > 0,
+export const getShoppingList = async (): Promise<ShoppingListEntry[]> => {
+  const res = await getDb().query(
+    `SELECT sl.meal_id, m.name AS meal_name,
+            i.id AS ingredient_id, i.name AS ing_name,
+            i.quantity AS ing_quantity, i.unit AS ing_unit,
+            (sc.ingredient_id IS NOT NULL) AS checked
+     FROM shopping_list sl
+     JOIN meals m ON sl.meal_id = m.id
+     LEFT JOIN ingredients i ON i.meal_id = sl.meal_id
+     LEFT JOIN shopping_checks sc ON sc.ingredient_id = i.id
+     ORDER BY m.name, i.name`,
+  );
+
+  const byMeal = new Map<number, ShoppingListEntry>();
+  for (const r of rows<ShoppingRow>(res.values)) {
+    let entry = byMeal.get(r.meal_id);
+    if (!entry) {
+      entry = { meal_id: r.meal_id, meal_name: r.meal_name, ingredients: [] };
+      byMeal.set(r.meal_id, entry);
+    }
+    if (r.ingredient_id != null) {
+      entry.ingredients.push({
+        ingredient_id: r.ingredient_id,
+        name: r.ing_name ?? "",
+        quantity: r.ing_quantity ?? 0,
+        unit: r.ing_unit ?? "",
+        checked: !!r.checked,
       });
     }
-    out.push({ meal_id, meal_name, ingredients: shopping });
   }
-  return out;
+  return [...byMeal.values()];
 };
 
 export const addToShoppingList = async (meal_id: number): Promise<void> => {

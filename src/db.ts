@@ -44,6 +44,10 @@ CREATE TABLE IF NOT EXISTS shopping_checks (
   ingredient_id INTEGER NOT NULL UNIQUE,
   FOREIGN KEY (ingredient_id) REFERENCES ingredients(id) ON DELETE CASCADE
 );
+-- The list queries filter/join ingredients by meal_id; without this each lookup
+-- is a full table scan. shopping_checks.ingredient_id is already covered by its
+-- UNIQUE constraint's implicit index.
+CREATE INDEX IF NOT EXISTS idx_ingredients_meal_id ON ingredients(meal_id);
 `;
 
 /**

@@ -4,6 +4,7 @@ import type {
   EditIngredient,
   IngredientDraft,
   MealWithIngredients,
+  ShoppingListEntry,
 } from "../types";
 
 // Query keys for the three server-state collections. Mutations invalidate the
@@ -175,12 +176,36 @@ export function useRemoveFromShoppingList() {
   });
 }
 
+/**
+ * Toggle a single checkbox optimistically: flip it in the cache immediately so
+ * the tap feels instant, without refetching the whole list. The DB write still
+ * runs; only on error do we roll back and resync.
+ */
 export function useToggleIngredientCheck() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ingredientId: number) =>
       api.toggleIngredientCheck(ingredientId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: shoppingListKey }),
+    onMutate: async (ingredientId: number) => {
+      await qc.cancelQueries({ queryKey: shoppingListKey });
+      const previous =
+        qc.getQueryData<ShoppingListEntry[]>(shoppingListKey);
+      qc.setQueryData<ShoppingListEntry[]>(shoppingListKey, (old) =>
+        old?.map((entry) => ({
+          ...entry,
+          ingredients: entry.ingredients.map((ing) =>
+            ing.ingredient_id === ingredientId
+              ? { ...ing, checked: !ing.checked }
+              : ing,
+          ),
+        })),
+      );
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.previous) qc.setQueryData(shoppingListKey, ctx.previous);
+      qc.invalidateQueries({ queryKey: shoppingListKey });
+    },
   });
 }
 
