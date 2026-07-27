@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
-import type { EditIngredient, MealWithIngredients } from "../../types";
+import type { EditIngredient, IngredientDraft, MealWithIngredients } from "../../types";
 import { useSaveMeal } from "../../hooks/api";
 import { TextArea, TextInput } from "../atoms";
 import { FormField } from "../molecules";
@@ -27,7 +27,7 @@ interface EditMealForm {
  */
 export function EditMealModal({ meal, onClose }: EditMealModalProps) {
   const saveMeal = useSaveMeal();
-  const { control, handleSubmit } = useForm<EditMealForm>({
+  const { control, handleSubmit, getValues } = useForm<EditMealForm>({
     defaultValues: {
       name: meal.name,
       description: meal.description,
@@ -42,7 +42,7 @@ export function EditMealModal({ meal, onClose }: EditMealModalProps) {
   });
   // `keyName: "_key"` keeps RHF's generated row key from clobbering the
   // ingredient rows' own numeric `id` field (used to reconcile deletes).
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control,
     name: "ingredients",
     keyName: "_key",
@@ -63,6 +63,14 @@ export function EditMealModal({ meal, onClose }: EditMealModalProps) {
     setNewQty(1);
     // ...and put the cursor back in the name field ("open a new line").
     nameRef.current?.focus();
+  };
+
+  /**
+   * Edit a field on an existing row. The row's other values (including the
+   * database `id`, which save uses to reconcile deletes) are carried over.
+   */
+  const editDraft = (idx: number, patch: Partial<IngredientDraft>) => {
+    update(idx, { ...getValues(`ingredients.${idx}`), ...patch });
   };
 
   const onSave = handleSubmit((data) => {
@@ -163,6 +171,7 @@ export function EditMealModal({ meal, onClose }: EditMealModalProps) {
           onQty={setNewQty}
           onUnit={setNewUnit}
           onAdd={addDraft}
+          onChange={editDraft}
           onRemove={remove}
         />
 

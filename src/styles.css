@@ -699,8 +699,9 @@
   width: 100%;
 }
 
-/* Compact name / qty / unit / add row */
-.ingredient-form-row .p-inputnumber-input {
+/* Compact name / qty / unit / add row (also used by the editable list rows) */
+.ingredient-form-row .p-inputnumber-input,
+.ingredient-row .p-inputnumber-input {
   width: 100%;
 }
 .ingredient-form-row {

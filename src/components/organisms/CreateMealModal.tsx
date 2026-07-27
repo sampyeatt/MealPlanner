@@ -35,7 +35,7 @@ export function CreateMealModal({ onClose }: CreateMealModalProps) {
   const { control, handleSubmit, getValues, setValue } = useForm<CreateMealForm>({
     defaultValues: { name: "", description: "", recipe_url: "", ingredients: [] },
   });
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace, update } = useFieldArray({
     control,
     name: "ingredients",
   });
@@ -93,6 +93,11 @@ export function CreateMealModal({ onClose }: CreateMealModalProps) {
     setNewQty(1);
     // ...and put the cursor back in the name field ("open a new line").
     nameRef.current?.focus();
+  };
+
+  /** Edit a field on an already-staged ingredient (row `idx`). */
+  const editDraft = (idx: number, patch: Partial<IngredientDraft>) => {
+    update(idx, { ...getValues(`ingredients.${idx}`), ...patch });
   };
 
   const submit = handleSubmit((data) => {
@@ -217,6 +222,7 @@ export function CreateMealModal({ onClose }: CreateMealModalProps) {
           onQty={setNewQty}
           onUnit={setNewUnit}
           onAdd={addDraft}
+          onChange={editDraft}
           onRemove={remove}
         />
 

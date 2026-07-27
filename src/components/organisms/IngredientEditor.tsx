@@ -16,6 +16,8 @@ interface EditableProps {
   onUnit: (value: string) => void;
   /** The "+" button was pressed (the parent reads the current inputs). */
   onAdd: () => void;
+  /** A field on the already-added row at this index was edited. */
+  onChange: (idx: number, patch: Partial<IngredientDraft>) => void;
   /** The delete button on the row at this index was pressed. */
   onRemove: (idx: number) => void;
 }
@@ -33,7 +35,7 @@ type IngredientEditorProps = {
 /**
  * The ingredient list + inline "add" row, shared by the new-meal and
  * edit-meal modals so both look and behave identically: a list of
- * `IngredientRow`s plus an `IngredientForm` add row. In `readOnly` mode
+ * editable `IngredientRow`s plus an `IngredientForm` add row. In `readOnly` mode
  * (the view-meal modal) the editing affordances are left out entirely.
  */
 export function IngredientEditor(props: IngredientEditorProps) {
@@ -48,6 +50,7 @@ export function IngredientEditor(props: IngredientEditorProps) {
             <IngredientRow
               key={idx}
               ingredient={ing}
+              onChange={edit ? (patch) => edit.onChange(idx, patch) : undefined}
               onRemove={edit ? () => edit.onRemove(idx) : undefined}
             />
           ))}
