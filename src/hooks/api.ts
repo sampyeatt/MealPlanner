@@ -5,13 +5,15 @@ import type {
   IngredientDraft,
   MealWithIngredients,
   ShoppingListEntry,
+  StandaloneItem,
 } from "../types";
 
-// Query keys for the three server-state collections. Mutations invalidate the
+// Query keys for the four server-state collections. Mutations invalidate the
 // keys they can affect so any component reading them refetches automatically.
 export const mealsKey = ["meals"] as const;
 export const weekPlanKey = ["weekPlan"] as const;
 export const shoppingListKey = ["shoppingList"] as const;
+export const standaloneItemsKey = ["standaloneItems"] as const;
 
 // --- Queries -------------------------------------------------------------
 
@@ -23,6 +25,9 @@ export const useWeekPlan = () =>
 
 export const useShoppingList = () =>
   useQuery({ queryKey: shoppingListKey, queryFn: api.getShoppingList });
+
+export const useStandaloneItems = () =>
+  useQuery({ queryKey: standaloneItemsKey, queryFn: api.getStandaloneItems });
 
 // --- Meal mutations ------------------------------------------------------
 
@@ -213,6 +218,50 @@ export function useClearShoppingList() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.clearShoppingList(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: shoppingListKey }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: shoppingListKey });
+      qc.invalidateQueries({ queryKey: standaloneItemsKey });
+    },
+  });
+}
+
+// --- Standalone item mutations -------------------------------------------
+
+export function useAddStandaloneItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { name: string; quantity: number; unit: string }) =>
+      api.addStandaloneItem(data.name, data.quantity, data.unit),
+    onSuccess: () => qc.invalidateQueries({ queryKey: standaloneItemsKey }),
+  });
+}
+
+export function useDeleteStandaloneItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteStandaloneItem(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: standaloneItemsKey }),
+  });
+}
+
+/** Optimistic checkbox toggle, same treatment as `useToggleIngredientCheck`. */
+export function useToggleStandaloneItemCheck() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.toggleStandaloneItemCheck(id),
+    onMutate: async (id: number) => {
+      await qc.cancelQueries({ queryKey: standaloneItemsKey });
+      const previous = qc.getQueryData<StandaloneItem[]>(standaloneItemsKey);
+      qc.setQueryData<StandaloneItem[]>(standaloneItemsKey, (old) =>
+        old?.map((item) =>
+          item.id === id ? { ...item, checked: !item.checked } : item,
+        ),
+      );
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.previous) qc.setQueryData(standaloneItemsKey, ctx.previous);
+      qc.invalidateQueries({ queryKey: standaloneItemsKey });
+    },
   });
 }

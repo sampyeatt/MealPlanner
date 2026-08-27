@@ -4,6 +4,7 @@ import type {
   Meal,
   MealWithIngredients,
   ShoppingListEntry,
+  StandaloneItem,
   WeekPlanEntry,
 } from "./types";
 
@@ -197,10 +198,22 @@ export const addToShoppingList = async (meal_id: number): Promise<void> => {
   ]);
 };
 
+/**
+ * Drops a meal from the list, clearing the checked state of its ingredients on
+ * the way out. `shopping_checks` rows only cascade when the *ingredient* is
+ * deleted, so without this an item ticked off, removed, and re-added would come
+ * back already checked.
+ */
 export const removeFromShoppingList = async (
   meal_id: number,
 ): Promise<void> => {
-  await getDb().run("DELETE FROM shopping_list WHERE meal_id = ?", [meal_id]);
+  const db = getDb();
+  await db.run(
+    `DELETE FROM shopping_checks
+     WHERE ingredient_id IN (SELECT id FROM ingredients WHERE meal_id = ?)`,
+    [meal_id],
+  );
+  await db.run("DELETE FROM shopping_list WHERE meal_id = ?", [meal_id]);
 };
 
 export const toggleIngredientCheck = async (
@@ -228,4 +241,57 @@ export const clearShoppingList = async (): Promise<void> => {
   const db = getDb();
   await db.run("DELETE FROM shopping_list", []);
   await db.run("DELETE FROM shopping_checks", []);
+  await db.run("DELETE FROM shopping_items", []);
+};
+
+// --- Standalone shopping items -------------------------------------------
+
+type StandaloneItemRow = Omit<StandaloneItem, "checked"> & { checked: number };
+
+export const getStandaloneItems = async (): Promise<StandaloneItem[]> => {
+  const res = await getDb().query(
+    "SELECT id, name, quantity, unit, checked FROM shopping_items ORDER BY id",
+  );
+  return rows<StandaloneItemRow>(res.values).map((r) => ({
+    ...r,
+    checked: !!r.checked,
+  }));
+};
+
+export const addStandaloneItem = async (
+  name: string,
+  quantity: number,
+  unit: string,
+): Promise<StandaloneItem> => {
+  const res = await getDb().run(
+    "INSERT INTO shopping_items (name, quantity, unit) VALUES (?, ?, ?)",
+    [name, quantity, unit],
+  );
+  return {
+    id: res.changes?.lastId ?? -1,
+    name,
+    quantity,
+    unit,
+    checked: false,
+  };
+};
+
+export const deleteStandaloneItem = async (id: number): Promise<void> => {
+  await getDb().run("DELETE FROM shopping_items WHERE id = ?", [id]);
+};
+
+/** Flips the item's checked flag in place; returns its new value. */
+export const toggleStandaloneItemCheck = async (
+  id: number,
+): Promise<boolean> => {
+  const db = getDb();
+  await db.run(
+    "UPDATE shopping_items SET checked = NOT checked WHERE id = ?",
+    [id],
+  );
+  const res = await db.query(
+    "SELECT checked FROM shopping_items WHERE id = ?",
+    [id],
+  );
+  return !!rows<{ checked: number }>(res.values)[0]?.checked;
 };

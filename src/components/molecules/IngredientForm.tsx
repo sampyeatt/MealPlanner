@@ -9,6 +9,10 @@ interface IngredientFormProps {
   unit: string;
   /** Ref to the name input so the parent can refocus it after an add. */
   nameRef?: RefObject<HTMLInputElement>;
+  /** Placeholder/label for the name field — the shopping list adds "items". */
+  namePlaceholder?: string;
+  /** Accessible name for the "+" button. */
+  addLabel?: string;
   onName: (value: string) => void;
   onQty: (value: number | null) => void;
   onUnit: (value: string) => void;
@@ -22,6 +26,8 @@ export function IngredientForm({
   qty,
   unit,
   nameRef,
+  namePlaceholder = "Ingredient",
+  addLabel = "Add ingredient",
   onName,
   onQty,
   onUnit,
@@ -32,7 +38,7 @@ export function IngredientForm({
       <TextInput
         ref={nameRef}
         className="ing-input-name"
-        placeholder="Ingredient"
+        placeholder={namePlaceholder}
         value={name}
         onChange={(e) => onName(e.target.value)}
       />
@@ -54,7 +60,7 @@ export function IngredientForm({
         type="button"
         icon="pi pi-plus"
         className="btn-add-ing"
-        aria-label="Add ingredient"
+        aria-label={addLabel}
         onClick={onAdd}
       />
     </div>

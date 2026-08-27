@@ -44,6 +44,16 @@ CREATE TABLE IF NOT EXISTS shopping_checks (
   ingredient_id INTEGER NOT NULL UNIQUE,
   FOREIGN KEY (ingredient_id) REFERENCES ingredients(id) ON DELETE CASCADE
 );
+-- One-off items typed straight onto the shopping list. They belong to no meal,
+-- so they carry their own checked flag instead of going through
+-- shopping_checks (which keys off an ingredients row that doesn't exist here).
+CREATE TABLE IF NOT EXISTS shopping_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  quantity REAL NOT NULL DEFAULT 0,
+  unit TEXT NOT NULL DEFAULT '',
+  checked INTEGER NOT NULL DEFAULT 0
+);
 -- The list queries filter/join ingredients by meal_id; without this each lookup
 -- is a full table scan. shopping_checks.ingredient_id is already covered by its
 -- UNIQUE constraint's implicit index.

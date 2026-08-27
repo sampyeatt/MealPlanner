@@ -672,6 +672,15 @@
 
 .shopping-item.checked .item-qty { opacity: 0.4; }
 
+/* Per-row delete button (standalone items only) keeps its square footprint. */
+.shopping-item .p-button.p-button-icon-only { flex-shrink: 0; }
+
+/* The "add a one-off item" row at the foot of the Other Items section. It only
+   needs a divider when there are items above it, hence the sibling selector. */
+.standalone-add { padding: 12px 14px; }
+.shopping-items + .standalone-add { border-top: 1px solid var(--border); }
+.standalone-add .ingredient-form-row { margin-bottom: 0; }
+
 /* Toast */
 .status-toast {
   background: var(--accent-dim);

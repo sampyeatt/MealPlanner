@@ -53,6 +53,19 @@ export interface ShoppingListEntry {
 }
 
 /**
+ * A one-off item added straight to the shopping list, belonging to no meal.
+ * Unlike `ShoppingIngredient` it owns its checked state (there is no
+ * `shopping_checks` row to join against).
+ */
+export interface StandaloneItem {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  checked: boolean;
+}
+
+/**
  * One line in the ingredient editor. It intentionally carries no database id
  * so the same widget can display either not-yet-saved drafts (new meal) or
  * already-saved ingredients (existing meal).

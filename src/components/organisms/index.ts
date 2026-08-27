@@ -3,6 +3,7 @@ export { MealCard } from "./MealCard";
 export { CompactMealCard } from "./CompactMealCard";
 export { DayCard } from "./DayCard";
 export { ShoppingSection } from "./ShoppingSection";
+export { StandaloneItemsSection } from "./StandaloneItemsSection";
 export { BottomNav } from "./BottomNav";
 export { CreateMealModal } from "./CreateMealModal";
 export { EditMealModal } from "./EditMealModal";

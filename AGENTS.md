@@ -34,9 +34,9 @@ Data flows in one direction: components → `hooks/api.ts` (TanStack Query) →
   awaits it. On web it boots the `jeep-sqlite` wasm element (IndexedDB-backed);
   on device it uses native SQLite.
 - `src/api.ts` — every SQL statement in the app. Plain async functions, no React.
-- `src/hooks/api.ts` — the only place queries and mutations are defined. Three
-  query keys (`mealsKey`, `weekPlanKey`, `shoppingListKey`); mutations invalidate
-  whatever they can affect.
+- `src/hooks/api.ts` — the only place queries and mutations are defined. Four
+  query keys (`mealsKey`, `weekPlanKey`, `shoppingListKey`,
+  `standaloneItemsKey`); mutations invalidate whatever they can affect.
 - `src/store/uiStore.ts` — zustand, client-only UI state (active tab, status
   toast). Server state never goes here.
 - `src/types.ts` — all shared types. Row shapes use snake_case to match the SQL
