@@ -426,6 +426,15 @@
 
 .ingredient-form { margin-top: 10px; }
 
+/* "Ingredients" label and the scan-a-photo button share a row. The label keeps
+   its own vertical margins, so the row only has to align them. */
+.form-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .ingredient-form-row {
   display: flex;
   gap: 8px;
@@ -780,6 +789,18 @@
 .meal-card-compact .meal-card-actions .p-button.p-button-icon-only {
   width: 2.1rem;
   height: 2.1rem;
+}
+
+/* Scan-a-photo button: same understated treatment as the import-from-link
+   button, sized to sit against the "Ingredients" label rather than a field. */
+.btn-scan-photo.p-button {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  flex-shrink: 0;
 }
 
 /* Add-ingredient "+" keeps its compact square footprint */

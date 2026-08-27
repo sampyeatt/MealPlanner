@@ -5,6 +5,7 @@ import { Button } from "primereact/button";
 import type { IngredientDraft } from "../../types";
 import { useCreateMeal } from "../../hooks/api";
 import { importRecipe } from "../../recipeImport";
+import { scanRecipePhoto } from "../../photoImport";
 import { useUiStore } from "../../store/uiStore";
 import { TextArea, TextInput } from "../atoms";
 import { FormField } from "../molecules";
@@ -44,6 +45,7 @@ export function CreateMealModal({ onClose }: CreateMealModalProps) {
   const [newQty, setNewQty] = useState<number | null>(1);
   const [newUnit, setNewUnit] = useState("cups");
   const [importing, setImporting] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
 
   /**
@@ -81,6 +83,35 @@ export function CreateMealModal({ onClose }: CreateMealModalProps) {
       setStatus(`Could not import recipe: ${reason}`);
     } finally {
       setImporting(false);
+    }
+  };
+
+  /**
+   * Same staging as `importFromLink`, from a photo instead of a page. The
+   * ingredient list is replaced rather than appended for the same reason:
+   * scanning twice must not leave two copies behind. Name and description are
+   * never touched — a scan does not produce them.
+   */
+  const importFromPhoto = async () => {
+    setScanning(true);
+    try {
+      const recipe = await scanRecipePhoto();
+      // The user backed out of the camera/library sheet; nothing to report.
+      if (!recipe) return;
+
+      replace(recipe.ingredients);
+
+      const count = recipe.ingredients.length;
+      const dropped = recipe.skipped.length
+        ? `, skipped ${recipe.skipped.length} line${recipe.skipped.length === 1 ? "" : "s"}`
+        : "";
+      setStatus(`Scanned ${count} ingredient${count === 1 ? "" : "s"}${dropped}`);
+    } catch (err) {
+      console.error("Failed to scan recipe photo:", err);
+      const reason = err instanceof Error ? err.message : String(err);
+      setStatus(`Could not scan photo: ${reason}`);
+    } finally {
+      setScanning(false);
     }
   };
 
@@ -210,7 +241,19 @@ export function CreateMealModal({ onClose }: CreateMealModalProps) {
           />
         </FormField>
 
-        <div className="form-section-label">{"Ingredients"}</div>
+        <div className="form-section-header">
+          <div className="form-section-label">{"Ingredients"}</div>
+          <Button
+            type="button"
+            icon={scanning ? "pi pi-spin pi-spinner" : "pi pi-camera"}
+            label={scanning ? "" : "Scan"}
+            className="btn-scan-photo"
+            aria-label="Scan ingredients from a photo"
+            tooltip="Photograph a recipe to fill in its ingredients"
+            disabled={scanning}
+            onClick={importFromPhoto}
+          />
+        </div>
 
         <IngredientEditor
           items={fields}
